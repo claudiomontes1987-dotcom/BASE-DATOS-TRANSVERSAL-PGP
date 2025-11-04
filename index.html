@@ -3,46 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visualizador de Datos Electrocontrol</title>
+    <title>Visualizador de Datos Electrocontrol v2</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
-            font-family: sans-serif;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
             flex-direction: column;
             align-items: center;
-            background-color: #f4f4f9;
+            background-color: #eef1f5;
+            color: #333;
+        }
+        h1 {
+            color: #2c3e50;
         }
         #filters {
             margin: 20px;
             display: flex;
             gap: 20px;
+            padding: 10px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        select {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: white;
         }
         #chart-container {
             width: 80%;
+            max-width: 900px;
             margin: 20px 0;
+            padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         table {
             width: 90%;
             border-collapse: collapse;
             margin-top: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         th, td {
             border: 1px solid #ddd;
-            padding: 8px;
+            padding: 12px 15px;
             text-align: left;
         }
         th {
-            background-color: #4CAF50;
+            background-color: #3498db;
             color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
         tr:nth-child(even) {
-            background-color: #f2f2f2;
+            background-color: #f8f9fa;
+        }
+        tr:hover {
+            background-color: #e9ecef;
         }
     </style>
 </head>
 <body>
-    <h1>Dashboard Electrocontrol</h1>
+    <h1>Dashboard Electrocontrol v2</h1>
     <div id="filters">
         <select id="planta-filter">
             <option value="">Todas las Plantas</option>
@@ -68,16 +93,19 @@
                 .then(response => response.text())
                 .then(data => {
                     let rows = data.split('\r\n').slice(11);
-                    let header = rows[0].split(';');
-                    let body = rows.slice(1).map(row => row.split(';'));
+                    let header = rows[0].split(';').map(h => h.trim());
+                    let body = rows.slice(1).map(row => row.split(';').map(c => c.trim()));
+
+                    // Store original data
+                    const originalData = body;
 
                     populateFilters(body, header);
                     renderTable(header, body);
                     renderChart(body, header);
 
-                    document.getElementById('planta-filter').addEventListener('change', () => filterData(header, body));
-                    document.getElementById('especialidad-filter').addEventListener('change', () => filterData(header, body));
-                    document.getElementById('cargo-filter').addEventListener('change', () => filterData(header, body));
+                    document.getElementById('planta-filter').addEventListener('change', () => filterData(header, originalData));
+                    document.getElementById('especialidad-filter').addEventListener('change', () => filterData(header, originalData));
+                    document.getElementById('cargo-filter').addEventListener('change', () => filterData(header, originalData));
                 });
         });
 
@@ -90,18 +118,23 @@
             const especialidadIndex = header.indexOf('Especialidad');
             const cargoIndex = header.indexOf('Cargo');
 
-            const plantas = [...new Set(data.map(row => row[plantaIndex]))];
-            const especialidades = [...new Set(data.map(row => row[especialidadIndex]))];
-            const cargos = [...new Set(data.map(row => row[cargoIndex]))];
+            if (plantaIndex === -1 || especialidadIndex === -1 || cargoIndex === -1) {
+                console.error("Some filter columns not found in header");
+                return;
+            }
+
+            const plantas = [...new Set(data.map(row => row.length > plantaIndex ? row[plantaIndex] : null).filter(Boolean))];
+            const especialidades = [...new Set(data.map(row => row.length > especialidadIndex ? row[especialidadIndex] : null).filter(Boolean))];
+            const cargos = [...new Set(data.map(row => row.length > cargoIndex ? row[cargoIndex] : null).filter(Boolean))];
 
             plantas.forEach(planta => {
-                if(planta) plantaFilter.innerHTML += `<option value="${planta}">${planta}</option>`;
+                plantaFilter.innerHTML += `<option value="${planta}">${planta}</option>`;
             });
             especialidades.forEach(especialidad => {
-                if(especialidad) especialidadFilter.innerHTML += `<option value="${especialidad}">${especialidad}</option>`;
+                especialidadFilter.innerHTML += `<option value="${especialidad}">${especialidad}</option>`;
             });
             cargos.forEach(cargo => {
-                if(cargo) cargoFilter.innerHTML += `<option value="${cargo}">${cargo}</option>`;
+                cargoFilter.innerHTML += `<option value="${cargo}">${cargo}</option>`;
             });
         }
 
@@ -123,9 +156,10 @@
             const cargoIndex = header.indexOf('Cargo');
 
             const filteredData = data.filter(row => {
-                return (plantaFilterValue === '' || row[plantaIndex] === plantaFilterValue) &&
-                       (especialidadFilterValue === '' || row[especialidadIndex] === especialidadFilterValue) &&
-                       (cargoFilterValue === '' || row[cargoIndex] === cargoFilterValue);
+                const matchesPlanta = plantaFilterValue === '' || (row.length > plantaIndex && row[plantaIndex] === plantaFilterValue);
+                const matchesEspecialidad = especialidadFilterValue === '' || (row.length > especialidadIndex && row[especialidadIndex] === especialidadFilterValue);
+                const matchesCargo = cargoFilterValue === '' || (row.length > cargoIndex && row[cargoIndex] === cargoFilterValue);
+                return matchesPlanta && matchesEspecialidad && matchesCargo;
             });
 
             renderTable(header, filteredData);
@@ -133,10 +167,14 @@
 
         function renderChart(data, header) {
             const plantaIndex = header.indexOf('Planta Base');
+            if (plantaIndex === -1) return;
+
             const countByPlanta = data.reduce((acc, row) => {
-                const planta = row[plantaIndex];
-                if (planta) {
-                    acc[planta] = (acc[planta] || 0) + 1;
+                if (row.length > plantaIndex) {
+                    const planta = row[plantaIndex];
+                    if (planta) {
+                        acc[planta] = (acc[planta] || 0) + 1;
+                    }
                 }
                 return acc;
             }, {});
@@ -149,8 +187,8 @@
                     datasets: [{
                         label: 'Nº de Empleados por Planta',
                         data: Object.values(countByPlanta),
-                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                        borderColor: 'rgba(75, 192, 192, 1)',
+                        backgroundColor: 'rgba(52, 152, 219, 0.5)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
                         borderWidth: 1
                     }]
                 },
@@ -159,9 +197,15 @@
                         y: {
                             beginAtZero: true
                         }
-                    }
+                    },
+                    responsive: true,
+                    maintainAspectRatio: false
                 }
             });
+        }
+    </script>
+</body>
+</html>
         }
     </script>
 </body>
