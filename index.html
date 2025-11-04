@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador de Datos Electrocontrol</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f4f4f9;
+        }
+        #filters {
+            margin: 20px;
+            display: flex;
+            gap: 20px;
+        }
+        #chart-container {
+            width: 80%;
+            margin: 20px 0;
+        }
+        table {
+            width: 90%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <h1>Dashboard Electrocontrol</h1>
+    <div id="filters">
+        <select id="planta-filter">
+            <option value="">Todas las Plantas</option>
+        </select>
+        <select id="especialidad-filter">
+            <option value="">Todas las Especialidades</option>
+        </select>
+        <select id="cargo-filter">
+            <option value="">Todos los Cargos</option>
+        </select>
+    </div>
+    <div id="chart-container">
+        <canvas id="myChart"></canvas>
+    </div>
+    <table id="data-table">
+        <thead></thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            fetch('/Users/claudiomontes/Desktop/BD_ELECTROCONTRL.csv')
+                .then(response => response.text())
+                .then(data => {
+                    let rows = data.split('\r\n').slice(11);
+                    let header = rows[0].split(';');
+                    let body = rows.slice(1).map(row => row.split(';'));
+
+                    populateFilters(body, header);
+                    renderTable(header, body);
+                    renderChart(body, header);
+
+                    document.getElementById('planta-filter').addEventListener('change', () => filterData(header, body));
+                    document.getElementById('especialidad-filter').addEventListener('change', () => filterData(header, body));
+                    document.getElementById('cargo-filter').addEventListener('change', () => filterData(header, body));
+                });
+        });
+
+        function populateFilters(data, header) {
+            const plantaFilter = document.getElementById('planta-filter');
+            const especialidadFilter = document.getElementById('especialidad-filter');
+            const cargoFilter = document.getElementById('cargo-filter');
+
+            const plantaIndex = header.indexOf('Planta Base');
+            const especialidadIndex = header.indexOf('Especialidad');
+            const cargoIndex = header.indexOf('Cargo');
+
+            const plantas = [...new Set(data.map(row => row[plantaIndex]))];
+            const especialidades = [...new Set(data.map(row => row[especialidadIndex]))];
+            const cargos = [...new Set(data.map(row => row[cargoIndex]))];
+
+            plantas.forEach(planta => {
+                if(planta) plantaFilter.innerHTML += `<option value="${planta}">${planta}</option>`;
+            });
+            especialidades.forEach(especialidad => {
+                if(especialidad) especialidadFilter.innerHTML += `<option value="${especialidad}">${especialidad}</option>`;
+            });
+            cargos.forEach(cargo => {
+                if(cargo) cargoFilter.innerHTML += `<option value="${cargo}">${cargo}</option>`;
+            });
+        }
+
+        function renderTable(header, data) {
+            const tableHead = document.querySelector('#data-table thead');
+            const tableBody = document.querySelector('#data-table tbody');
+
+            tableHead.innerHTML = `<tr>${header.map(h => `<th>${h}</th>`).join('')}</tr>`;
+            tableBody.innerHTML = data.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('');
+        }
+
+        function filterData(header, data) {
+            const plantaFilterValue = document.getElementById('planta-filter').value;
+            const especialidadFilterValue = document.getElementById('especialidad-filter').value;
+            const cargoFilterValue = document.getElementById('cargo-filter').value;
+
+            const plantaIndex = header.indexOf('Planta Base');
+            const especialidadIndex = header.indexOf('Especialidad');
+            const cargoIndex = header.indexOf('Cargo');
+
+            const filteredData = data.filter(row => {
+                return (plantaFilterValue === '' || row[plantaIndex] === plantaFilterValue) &&
+                       (especialidadFilterValue === '' || row[especialidadIndex] === especialidadFilterValue) &&
+                       (cargoFilterValue === '' || row[cargoIndex] === cargoFilterValue);
+            });
+
+            renderTable(header, filteredData);
+        }
+
+        function renderChart(data, header) {
+            const plantaIndex = header.indexOf('Planta Base');
+            const countByPlanta = data.reduce((acc, row) => {
+                const planta = row[plantaIndex];
+                if (planta) {
+                    acc[planta] = (acc[planta] || 0) + 1;
+                }
+                return acc;
+            }, {});
+
+            const ctx = document.getElementById('myChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(countByPlanta),
+                    datasets: [{
+                        label: 'Nº de Empleados por Planta',
+                        data: Object.values(countByPlanta),
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
