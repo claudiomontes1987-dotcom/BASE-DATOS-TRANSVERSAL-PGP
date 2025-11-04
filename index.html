@@ -1,228 +1,564 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visualizador Electrocontrol</title>
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.10.22/css/dataTables.bootstrap4.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard Electrocontrol</title>
     <style>
-        body {
-            background-color: #f8f9fa;
-        }
-        .container-fluid {
-            padding-top: 20px;
-        }
-        .card {
-            margin-bottom: 20px;
-        }
+      :root {
+        --bg: #0f172a; /* slate-900 */
+        --panel: #111827; /* gray-900 */
+        --panel-2: #0b1220;
+        --muted: #94a3b8; /* slate-400 */
+        --text: #e5e7eb; /* gray-200 */
+        --brand: #22c55e; /* green-500 */
+        --brand-2: #10b981; /* emerald-500 */
+        --accent: #3b82f6; /* blue-500 */
+        --warn: #f59e0b; /* amber-500 */
+        --danger: #ef4444; /* red-500 */
+        --ok: #16a34a; /* green-600 */
+        --chip: #1f2937; /* gray-800 */
+        --chip-border: #334155; /* slate-700 */
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0; padding: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji";
+        background: linear-gradient(180deg, #0b1020, var(--bg));
+        color: var(--text);
+      }
+      .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+      header {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 16px; margin-bottom: 18px;
+      }
+      .title {
+        display: flex; align-items: center; gap: 12px;
+      }
+      .logo {
+        width: 42px; height: 42px; border-radius: 10px;
+        background: radial-gradient(100% 100% at 70% 0%, var(--brand) 0%, var(--brand-2) 35%, rgba(34,197,94,0.2) 100%);
+        box-shadow: 0 0 0 1px rgba(34,197,94,0.3), 0 10px 30px rgba(16,185,129,0.25) inset;
+      }
+      h1 { font-size: 20px; margin: 0; letter-spacing: 0.2px; }
+      .subtitle { font-size: 12px; color: var(--muted); }
+
+      .toolbar {
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end;
+      }
+      .btn {
+        background: linear-gradient(180deg, #1f2937, #111827);
+        border: 1px solid var(--chip-border);
+        color: var(--text);
+        padding: 8px 12px; border-radius: 10px; cursor: pointer; font-size: 13px;
+      }
+      .btn.primary { background: linear-gradient(180deg, var(--brand), var(--brand-2)); color: #0b1020; border: none; }
+      .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+      .grid {
+        display: grid; grid-template-columns: 1fr; gap: 16px;
+      }
+      @media (min-width: 1000px) {
+        .grid { grid-template-columns: 1.6fr 1fr; }
+        .col-span-2 { grid-column: span 2; }
+      }
+
+      .card {
+        background: linear-gradient(180deg, var(--panel), var(--panel-2));
+        border: 1px solid var(--chip-border);
+        border-radius: 16px; padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      }
+      .card h2 { font-size: 14px; margin: 0 0 10px 0; color: #cbd5e1; letter-spacing: 0.2px; }
+      .card .hint { font-size: 12px; color: var(--muted); }
+
+      .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; align-items: center; }
+      .field { display: flex; flex-direction: column; gap: 6px; }
+      .field label { font-size: 11px; color: var(--muted); }
+      select, input[type="text"], input[type="search"] {
+        background: var(--chip);
+        color: var(--text); border: 1px solid var(--chip-border);
+        border-radius: 10px; padding: 8px 10px; font-size: 13px; min-width: 180px;
+      }
+      .status { font-size: 12px; color: var(--muted); }
+
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      thead th {
+        text-align: left; font-weight: 600; color: #cbd5e1; font-size: 12px;
+        padding: 8px; border-bottom: 1px dashed var(--chip-border);
+      }
+      tbody td { padding: 8px; border-bottom: 1px dashed rgba(148,163,184,0.15); color: #e2e8f0; }
+      tbody tr:hover { background: rgba(59,130,246,0.07); }
+      .muted { color: var(--muted); font-size: 12px; }
+
+      .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+      .chip {
+        background: var(--chip); border: 1px solid var(--chip-border);
+        padding: 2px 8px; border-radius: 999px; font-size: 11px; color: #cbd5e1;
+      }
+
+      .legend { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 2px; }
+      .legend .item { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+      .legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+      .badge { display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+      .b-work { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+      .b-off { background: rgba(239,68,68,0.18); color: #fecaca; border: 1px solid rgba(239,68,68,0.35); }
+      .b-perm { background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(245,158,11,0.35); }
+      .b-holi { background: rgba(59,130,246,0.18); color: #bfdbfe; border: 1px solid rgba(59,130,246,0.35); }
+      .b-nd { background: rgba(148,163,184,0.18); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); }
+
+      .notice {
+        background: rgba(59,130,246,0.09);
+        border: 1px dashed rgba(59,130,246,0.35);
+        color: #dbeafe; padding: 10px; border-radius: 12px; font-size: 13px;
+      }
+
+      .footer-note { margin-top: 8px; color: var(--muted); font-size: 12px; }
     </style>
-</head>
-<body>
-    <div class="container-fluid">
-        <h1 class="text-center mb-4">Dashboard Electrocontrol</h1>
-        <div class="row">
-            <div class="col-md-3">
-                <div class="card">
-                    <div class="card-header">
-                        Filtros
-                    </div>
-                    <div class="card-body">
-                        <div class="form-group">
-                            <label for="planta-filter">Planta Base</label>
-                            <select id="planta-filter" class="form-control">
-                                <option value="">Todas</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="cargo-filter">Cargo</label>
-                            <select id="cargo-filter" class="form-control">
-                                <option value="">Todos</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="especialidad-filter">Especialidad</label>
-                            <select id="especialidad-filter" class="form-control">
-                                <option value="">Todas</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="card">
-                    <div class="card-header">
-                        Distribución por Especialidad
-                    </div>
-                    <div class="card-body">
-                        <canvas id="especialidad-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-9">
-                <div class="card">
-                    <div class="card-body">
-                        <table id="data-table" class="table table-striped table-bordered" style="width:100%">
-                            <thead>
-                                <tr>
-                                    <th>Nombre</th>
-                                    <th>Rut</th>
-                                    <th>Planta Base</th>
-                                    <th>Cargo</th>
-                                    <th>Especialidad</th>
-                                    <th>Dirección</th>
-                                    <th>Comuna</th>
-                                    <th>Hotel</th>
-                                    <th>Teléfono</th>
-                                    <th>Semana</th>
-                                    <th>Ocupación</th>
-                                    <th>Evento</th>
-                                    <th>Cantidad</th>
-                                    <th>Hospedaje</th>
-                                    <th>Movilización</th>
-                                    <th>Fecha Inicio</th>
-                                    <th>Fecha Salida</th>
-                                    <th>Lunes</th>
-                                    <th>Martes</th>
-                                    <th>Miercoles</th>
-                                    <th>Jueves</th>
-                                    <th>Viernes</th>
-                                    <th>Sabado</th>
-                                    <th>Domingo</th>
-                                    <th>AREA</th>
-                                    <th>ito planta</th>
-                                    <th>Jefatura</th>
-                                </tr>
-                            </thead>
-                        </table>
-                    </div>
-                </div>
-            </div>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="title">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>Dashboard Electrocontrol</h1>
+            <div class="subtitle">Tabla + Filtros • Gráfico por Ubicación • Horarios Semanales</div>
+          </div>
         </div>
+        <div class="toolbar">
+          <button id="btnReload" class="btn">Recargar CSV</button>
+          <button id="btnClear" class="btn">Limpiar filtros</button>
+          <button id="btnExport" class="btn">Descargar CSV filtrado</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <!-- Panel principal: filtros y tabla -->
+        <section class="card col-span-2">
+          <h2>Empleados</h2>
+          <div class="filters">
+            <div class="field">
+              <label>Ubicación por</label>
+              <select id="selUbicacionPor">
+                <option value="Planta Base" selected>Planta Base</option>
+                <option value="Comuna">Comuna</option>
+              </select>
+            </div>
+            <div class="field">
+              <label id="lblUbicacion">Ubicación</label>
+              <select id="selUbicacion"><option value="">Todas</option></select>
+            </div>
+            <div class="field">
+              <label>Especialidad</label>
+              <select id="selEspecialidad"><option value="">Todas</option></select>
+            </div>
+            <div class="field">
+              <label>Cargo</label>
+              <select id="selCargo"><option value="">Todos</option></select>
+            </div>
+            <div class="field">
+              <label>Semana</label>
+              <select id="selSemana"><option value="">Todas</option></select>
+            </div>
+            <div class="field" style="flex:1; min-width: 240px;">
+              <label>Buscar (Nombre o RUT)</label>
+              <input id="txtBuscar" type="search" placeholder="Ej: Marcelo o 10.847" />
+            </div>
+          </div>
+          <div class="status" id="statusBar">Cargando...</div>
+          <div id="loadFallback" class="notice" style="display:none; margin-top:10px;">
+            No se pudo leer BD_ELECTROCONTRL.csv automáticamente. Selecciona el archivo manualmente o sirve este HTML con un servidor local.
+            <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+              <input type="file" id="fileInput" accept=".csv" />
+              <span class="muted">Sugerencia: en esta carpeta, ejecuta: <code>python3 -m http.server</code> y abre <code>http://localhost:8000/electrocontrol_dashboard.html</code></span>
+            </div>
+          </div>
+          <div style="overflow:auto; margin-top:10px;">
+            <table id="tblEmpleados">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>RUT</th>
+                  <th>Planta Base</th>
+                  <th>Cargo</th>
+                  <th>Especialidad</th>
+                  <th>Comuna</th>
+                  <th>Ocupación</th>
+                  <th>Semana</th>
+                  <th>Teléfono</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Gráfico por ubicación -->
+        <section class="card">
+          <h2>Empleados por Ubicación</h2>
+          <div class="hint">Agrupado por la opción elegida en "Ubicación por" y con filtros aplicados.</div>
+          <div style="height:320px; padding-top:8px;">
+            <canvas id="locationChart" height="300"></canvas>
+          </div>
+        </section>
+
+        <!-- Horarios semanales -->
+        <section class="card">
+          <h2>Horarios Semanales</h2>
+          <div class="legend">
+            <span class="item"><span class="sw" style="background: rgba(34,197,94,0.5);"></span>Trabajo</span>
+            <span class="item"><span class="sw" style="background: rgba(239,68,68,0.5);"></span>Libre/Vacaciones</span>
+            <span class="item"><span class="sw" style="background: rgba(245,158,11,0.5);"></span>Permiso/Compensado</span>
+            <span class="item"><span class="sw" style="background: rgba(59,130,246,0.5);"></span>Feriado/Evento</span>
+            <span class="item"><span class="sw" style="background: rgba(148,163,184,0.5);"></span>No disponible</span>
+          </div>
+          <div style="overflow:auto; margin-top:6px;">
+            <table id="tblHorarios">
+              <thead>
+                <tr>
+                  <th>Nombre</th>
+                  <th>Lunes</th>
+                  <th>Martes</th>
+                  <th>Miércoles</th>
+                  <th>Jueves</th>
+                  <th>Viernes</th>
+                  <th>Sábado</th>
+                  <th>Domingo</th>
+                  <th>Ocupación</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="footer-note">Archivo esperado: <code>BD_ELECTROCONTRL.csv</code> en la misma carpeta.</div>
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
-    <script src="https://cdn.datatables.net/1.10.22/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.10.22/js/dataTables.bootstrap4.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <!-- Chart.js (CDN). Si no hay internet, el dashboard funciona sin el gráfico. -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
-        $(document).ready(function() {
-            function initializeDashboard(data) {
-                // Initialize filters
-                const plantas = [...new Set(data.map(item => item['Planta Base']))];
-                const cargos = [...new Set(data.map(item => item['Cargo']))];
-                const especialidades = [...new Set(data.map(item => item['Especialidad']))];
+      // Utilidades
+      const byId = (id) => document.getElementById(id);
+      const fmt = (v) => (v ?? '').toString().trim();
+      const normalizeKey = (s) => fmt(s).toLowerCase();
 
-                plantas.forEach(planta => {
-                    $('#planta-filter').append(`<option value="${planta}">${planta}</option>`);
-                });
-                cargos.forEach(cargo => {
-                    $('#cargo-filter').append(`<option value="${cargo}">${cargo}</option>`);
-                });
-                especialidades.forEach(especialidad => {
-                    $('#especialidad-filter').append(`<option value="${especialidad}">${especialidad}</option>`);
-                });
+      function detectHeaderLine(lines) {
+        // Busca la línea que inicia con "Nombre;Rut;" ignorando BOM y espacios
+        for (let i = 0; i < lines.length; i++) {
+          const raw = lines[i].replace(/^\ufeff/, '');
+          if (normalizeKey(raw).startsWith('nombre;rut;')) return i;
+        }
+        return -1;
+      }
 
-                // Initialize DataTable
-                var table = $('#data-table').DataTable({
-                    data: data,
-                    columns: [
-                        { data: 'Nombre' },
-                        { data: 'Rut' },
-                        { data: 'Planta Base' },
-                        { data: 'Cargo' },
-                        { data: 'Especialidad' },
-                        { data: 'Dirección' },
-                        { data: 'Comuna' },
-                        { data: 'Hotel' },
-                        { data: 'Teléfono' },
-                        { data: 'Semana' },
-                        { data: 'Ocupación' },
-                        { data: 'Evento' },
-                        { data: 'Cantidad' },
-                        { data: 'Hospedaje' },
-                        { data: 'Movilización' },
-                        { data: 'Fecha Inicio' },
-                        { data: 'Fecha Salida' },
-                        { data: 'Lunes' },
-                        { data: 'Martes' },
-                        { data: 'Miercoles' },
-                        { data: 'Jueves' },
-                        { data: 'Viernes' },
-                        { data: 'Sabado' },
-                        { data: 'Domingo' },
-                        { data: 'AREA' },
-                        { data: 'ito planta' },
-                        { data: 'Jefatura' }
-                    ],
-                    scrollX: true,
-                    scrollCollapse: true,
-                    paging: true,
-                    pageLength: 15,
-                    lengthMenu: [15, 25, 50, 100]
-                });
+      function parseCSV(text, delimiter = ';') {
+        // Parser simple que respeta comillas dobles
+        const rows = [];
+        let cur = '';
+        let inQuotes = false;
+        let row = [];
+        const pushCell = () => { row.push(cur); cur = ''; };
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') { cur += '"'; i++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { cur += ch; }
+          } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === delimiter) { pushCell(); }
+            else if (ch === '\n') { pushCell(); rows.push(row); row = []; }
+            else if (ch === '\r') { /* skip */ }
+            else { cur += ch; }
+          }
+        }
+        if (cur.length > 0 || row.length > 0) { pushCell(); rows.push(row); }
+        return rows;
+      }
 
-                // Filters functionality
-                $('#planta-filter, #cargo-filter, #especialidad-filter').on('change', function() {
-                    var planta = $('#planta-filter').val();
-                    var cargo = $('#cargo-filter').val();
-                    var especialidad = $('#especialidad-filter').val();
+      function toObjects(rows) {
+        // Encuentra cabecera real y crea objetos
+        if (!rows || !rows.length) return [];
+        let headerIdx = -1;
+        for (let i = 0; i < rows.length; i++) {
+          const line = rows[i];
+          if (!line || !line.length) continue;
+          const first = fmt(line[0]).replace(/^\ufeff/, '');
+          if (normalizeKey(first) === 'nombre') { headerIdx = i; break; }
+        }
+        if (headerIdx === -1) return [];
+        const header = rows[headerIdx].map(h => fmt(h));
+        const objs = [];
+        for (let i = headerIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || r.every(c => fmt(c) === '')) continue;
+          const o = {};
+          for (let j = 0; j < header.length; j++) {
+            o[header[j]] = fmt(r[j]);
+          }
+          objs.push(o);
+        }
+        return objs;
+      }
 
-                    table.column(2).search(planta).column(3).search(cargo).column(4).search(especialidad).draw();
-                });
+      // Clasificación de códigos de horario a badges
+      function classifyCode(codeRaw) {
+        const code = fmt(codeRaw).toUpperCase();
+        if (!code || code === '0' || code === '#N/D') return { cls: 'b-nd', label: '' };
+        if (['VAC', 'VACACIONES', 'DIA LIBRE', 'LIBRE'].includes(code)) return { cls: 'b-off', label: code };
+        if (['PERMISO', 'COMP', 'COMPENSADO'].includes(code)) return { cls: 'b-perm', label: code };
+        if (['AÑO NUEVO', 'NAVIDAD', 'FERIADO', 'EVENTO'].includes(code)) return { cls: 'b-holi', label: code };
+        if (['NO D', 'ND', 'NO DISPONIBLE'].includes(code)) return { cls: 'b-nd', label: code };
+        // Por defecto, considerar trabajo (turno/actividad)
+        return { cls: 'b-work', label: code };
+      }
 
-                // Chart
-                const especialidadCounts = data.reduce((acc, item) => {
-                    acc[item.Especialidad] = (acc[item.Especialidad] || 0) + 1;
-                    return acc;
-                }, {});
+      // Estado global
+      const state = {
+        raw: [],
+        data: [],
+        filtered: [],
+        ubicacionKey: 'Planta Base',
+        chart: null,
+      };
 
-                new Chart(document.getElementById('especialidad-chart'), {
-                    type: 'pie',
-                    data: {
-                        labels: Object.keys(especialidadCounts),
-                        datasets: [{
-                            data: Object.values(especialidadCounts),
-                            backgroundColor: [
-                                'rgba(255, 99, 132, 0.7)',
-                                'rgba(54, 162, 235, 0.7)',
-                                'rgba(255, 206, 86, 0.7)',
-                                'rgba(75, 192, 192, 0.7)',
-                                'rgba(153, 102, 255, 0.7)',
-                                'rgba(255, 159, 64, 0.7)'
-                            ]
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false
-                    }
-                });
+      function uniqueSorted(arr) {
+        return Array.from(new Set(arr.filter(v => fmt(v) !== ''))).sort((a,b) => fmt(a).localeCompare(fmt(b), 'es'));
+      }
+
+      function rebuildFilterOptions() {
+        const ubicKey = state.ubicacionKey;
+        const ubicVals = uniqueSorted(state.data.map(r => r[ubicKey]));
+        const especialidadVals = uniqueSorted(state.data.map(r => r['Especialidad']));
+        const cargoVals = uniqueSorted(state.data.map(r => r['Cargo']));
+        const semanaVals = uniqueSorted(state.data.map(r => r['Semana']));
+
+        function fill(sel, values, anyLabel) {
+          sel.innerHTML = '';
+          const optAny = document.createElement('option');
+          optAny.value = ''; optAny.textContent = anyLabel || 'Todos';
+          sel.appendChild(optAny);
+          for (const v of values) {
+            const opt = document.createElement('option');
+            opt.value = v; opt.textContent = v; sel.appendChild(opt);
+          }
+        }
+
+        fill(byId('selUbicacion'), ubicVals, 'Todas');
+        fill(byId('selEspecialidad'), especialidadVals, 'Todas');
+        fill(byId('selCargo'), cargoVals, 'Todos');
+        fill(byId('selSemana'), semanaVals, 'Todas');
+        byId('lblUbicacion').textContent = ubicKey;
+      }
+
+      function applyFilters() {
+        const ubicKey = state.ubicacionKey;
+        const fUb = fmt(byId('selUbicacion').value).toLowerCase();
+        const fEsp = fmt(byId('selEspecialidad').value).toLowerCase();
+        const fCar = fmt(byId('selCargo').value).toLowerCase();
+        const fSem = fmt(byId('selSemana').value).toLowerCase();
+        const q = fmt(byId('txtBuscar').value).toLowerCase();
+
+        const pass = (r) => {
+          if (fUb && fmt(r[ubicKey]).toLowerCase() !== fUb) return false;
+          if (fEsp && fmt(r['Especialidad']).toLowerCase() !== fEsp) return false;
+          if (fCar && fmt(r['Cargo']).toLowerCase() !== fCar) return false;
+          if (fSem && fmt(r['Semana']).toLowerCase() !== fSem) return false;
+          if (q) {
+            const hay = fmt(r['Nombre']).toLowerCase().includes(q) || fmt(r['Rut']).toLowerCase().includes(q);
+            if (!hay) return false;
+          }
+          return true;
+        };
+        state.filtered = state.data.filter(pass);
+        byId('statusBar').textContent = `${state.filtered.length} registros visibles de ${state.data.length}`;
+        renderTable();
+        renderSchedule();
+        updateChart();
+      }
+
+      function renderTable() {
+        const tbody = byId('tblEmpleados').querySelector('tbody');
+        tbody.innerHTML = '';
+        const rows = state.filtered;
+        const frag = document.createDocumentFragment();
+        for (const r of rows) {
+          const tr = document.createElement('tr');
+          const cells = [
+            r['Nombre'], r['Rut'], r['Planta Base'], r['Cargo'], r['Especialidad'],
+            r['Comuna'], r['Ocupación'], r['Semana'], r['Teléfono']
+          ];
+          for (const c of cells) {
+            const td = document.createElement('td');
+            td.textContent = fmt(c);
+            tr.appendChild(td);
+          }
+          frag.appendChild(tr);
+        }
+        tbody.appendChild(frag);
+      }
+
+      function renderSchedule() {
+        const tbody = byId('tblHorarios').querySelector('tbody');
+        tbody.innerHTML = '';
+        const rows = state.filtered;
+        const frag = document.createDocumentFragment();
+        const days = ['Lunes','Martes','Miercoles','Jueves','Viernes','Sabado','Domingo'];
+        for (const r of rows) {
+          const tr = document.createElement('tr');
+          const nameCell = document.createElement('td');
+          nameCell.innerHTML = `<div>${fmt(r['Nombre'])}</div><div class="muted">${fmt(r['Planta Base'])} • ${fmt(r['Comuna'])}</div>`;
+          tr.appendChild(nameCell);
+          for (const d of days) {
+            const td = document.createElement('td');
+            const { cls, label } = classifyCode(r[d]);
+            if (label) {
+              const span = document.createElement('span');
+              span.className = `badge ${cls}`;
+              span.textContent = label;
+              td.appendChild(span);
+            } else {
+              td.innerHTML = '<span class="muted">—</span>';
             }
+            tr.appendChild(td);
+          }
+          const occ = document.createElement('td');
+          occ.textContent = fmt(r['Ocupación']);
+          tr.appendChild(occ);
+          frag.appendChild(tr);
+        }
+        tbody.appendChild(frag);
+      }
 
-            Papa.parse("/Users/claudiomontes/Desktop/BD_ELECTROCONTRL.csv", {
-                download: true,
-                header: true,
-                delimiter: ";",
-                skipEmptyLines: true,
-                transformHeader: function(h) {
-                    return h.trim();
-                },
-                complete: function(results) {
-                    // The header is on line 12, so we need to find it
-                    let data = results.data;
-                    const headerRowIndex = 11;
-                    const headers = Object.keys(data[headerRowIndex]);
-                    const realData = data.slice(headerRowIndex + 1).map(row => {
-                        let newRow = {};
-                        headers.forEach(header => {
-                            newRow[header] = row[header];
-                        });
-                        return newRow;
-                    });
-                    initializeDashboard(realData);
-                }
-            });
+      function updateChart() {
+        const ctx = byId('locationChart');
+        if (!ctx) return;
+        const groupKey = state.ubicacionKey;
+        const counts = new Map();
+        for (const r of state.filtered) {
+          const k = fmt(r[groupKey]) || 'Sin dato';
+          counts.set(k, (counts.get(k) || 0) + 1);
+        }
+        const labels = Array.from(counts.keys()).sort((a,b)=>a.localeCompare(b,'es'));
+        const data = labels.map(k => counts.get(k));
+        const palette = labels.map((_, i) => `hsl(${(i*37)%360} 80% 45% / 0.8)`);
+        const border = labels.map((_, i) => `hsl(${(i*37)%360} 80% 45% / 1)`);
+
+        const cfg = {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{ label: `Empleados por ${groupKey}`, data, backgroundColor: palette, borderColor: border, borderWidth: 1 }]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx)=> `${ctx.raw} empleado(s)` } } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+          }
+        };
+        // Manejar ausencia de Chart.js sin romper la UI
+        if (typeof Chart === 'undefined') { return; }
+        if (state.chart) { state.chart.destroy(); }
+        state.chart = new Chart(ctx, cfg);
+      }
+
+      function clearFilters() {
+        byId('selUbicacion').value = '';
+        byId('selEspecialidad').value = '';
+        byId('selCargo').value = '';
+        byId('selSemana').value = '';
+        byId('txtBuscar').value = '';
+        applyFilters();
+      }
+
+      function exportCSV() {
+        if (!state.filtered.length) { alert('No hay datos para exportar.'); return; }
+        const cols = Object.keys(state.data[0] || {});
+        const lines = [];
+        lines.push(cols.join(';'));
+        for (const r of state.filtered) {
+          const row = cols.map(k => {
+            const val = fmt(r[k]).replace(/"/g, '""');
+            if (val.includes(';') || val.includes('"') || val.includes('\n')) return `"${val}"`;
+            return val;
+          }).join(';');
+          lines.push(row);
+        }
+        const blob = new Blob(["\ufeff" + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'empleados_filtrado.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      async function tryFetchCSV() {
+        const res = await fetch('BD_ELECTROCONTRL.csv', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.text();
+      }
+
+      function loadFromText(text) {
+        const rows = parseCSV(text, ';');
+        const objs = toObjects(rows);
+        state.raw = rows; state.data = objs; state.filtered = objs.slice();
+        rebuildFilterOptions();
+        byId('statusBar').textContent = `${state.data.length} registros cargados.`;
+        renderTable();
+        renderSchedule();
+        updateChart();
+      }
+
+      function setupEvents() {
+        byId('selUbicacionPor').addEventListener('change', (e) => {
+          state.ubicacionKey = e.target.value;
+          rebuildFilterOptions();
+          applyFilters();
         });
+        byId('selUbicacion').addEventListener('change', applyFilters);
+        byId('selEspecialidad').addEventListener('change', applyFilters);
+        byId('selCargo').addEventListener('change', applyFilters);
+        byId('selSemana').addEventListener('change', applyFilters);
+        byId('txtBuscar').addEventListener('input', applyFilters);
+        byId('btnClear').addEventListener('click', clearFilters);
+        byId('btnReload').addEventListener('click', initLoad);
+        byId('btnExport').addEventListener('click', exportCSV);
+        const fileInput = byId('fileInput');
+        if (fileInput) {
+          fileInput.addEventListener('change', (ev) => {
+            const f = ev.target.files && ev.target.files[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              byId('loadFallback').style.display = 'none';
+              loadFromText(e.target.result);
+            };
+            reader.readAsText(f, 'utf-8');
+          });
+        }
+      }
+
+      async function initLoad() {
+        byId('statusBar').textContent = 'Cargando...';
+        try {
+          const text = await tryFetchCSV();
+          byId('loadFallback').style.display = 'none';
+          loadFromText(text);
+        } catch (err) {
+          console.warn('No se pudo leer BD_ELECTROCONTRL.csv vía fetch:', err);
+          byId('statusBar').textContent = 'Selecciona el CSV para continuar.';
+          byId('loadFallback').style.display = 'block';
+        }
+      }
+
+      // Init
+      setupEvents();
+      initLoad();
     </script>
-</body>
-</html>
+  </body>
+  </html>
