@@ -1,212 +1,228 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visualizador de Datos Electrocontrol v2</title>
+    <title>Visualizador Electrocontrol</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.10.22/css/dataTables.bootstrap4.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background-color: #eef1f5;
-            color: #333;
-        }
-        h1 {
-            color: #2c3e50;
-        }
-        #filters {
-            margin: 20px;
-            display: flex;
-            gap: 20px;
-            padding: 10px;
-            background-color: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        select {
-            padding: 8px 12px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            background-color: white;
-        }
-        #chart-container {
-            width: 80%;
-            max-width: 900px;
-            margin: 20px 0;
-            padding: 20px;
-            background-color: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        table {
-            width: 90%;
-            border-collapse: collapse;
-            margin-top: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 12px 15px;
-            text-align: left;
-        }
-        th {
-            background-color: #3498db;
-            color: white;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-        tr:nth-child(even) {
             background-color: #f8f9fa;
         }
-        tr:hover {
-            background-color: #e9ecef;
+        .container-fluid {
+            padding-top: 20px;
+        }
+        .card {
+            margin-bottom: 20px;
         }
     </style>
 </head>
 <body>
-    <h1>Dashboard Electrocontrol v2</h1>
-    <div id="filters">
-        <select id="planta-filter">
-            <option value="">Todas las Plantas</option>
-        </select>
-        <select id="especialidad-filter">
-            <option value="">Todas las Especialidades</option>
-        </select>
-        <select id="cargo-filter">
-            <option value="">Todos los Cargos</option>
-        </select>
+    <div class="container-fluid">
+        <h1 class="text-center mb-4">Dashboard Electrocontrol</h1>
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                        Filtros
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="planta-filter">Planta Base</label>
+                            <select id="planta-filter" class="form-control">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="cargo-filter">Cargo</label>
+                            <select id="cargo-filter" class="form-control">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="especialidad-filter">Especialidad</label>
+                            <select id="especialidad-filter" class="form-control">
+                                <option value="">Todas</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        Distribución por Especialidad
+                    </div>
+                    <div class="card-body">
+                        <canvas id="especialidad-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-9">
+                <div class="card">
+                    <div class="card-body">
+                        <table id="data-table" class="table table-striped table-bordered" style="width:100%">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Rut</th>
+                                    <th>Planta Base</th>
+                                    <th>Cargo</th>
+                                    <th>Especialidad</th>
+                                    <th>Dirección</th>
+                                    <th>Comuna</th>
+                                    <th>Hotel</th>
+                                    <th>Teléfono</th>
+                                    <th>Semana</th>
+                                    <th>Ocupación</th>
+                                    <th>Evento</th>
+                                    <th>Cantidad</th>
+                                    <th>Hospedaje</th>
+                                    <th>Movilización</th>
+                                    <th>Fecha Inicio</th>
+                                    <th>Fecha Salida</th>
+                                    <th>Lunes</th>
+                                    <th>Martes</th>
+                                    <th>Miercoles</th>
+                                    <th>Jueves</th>
+                                    <th>Viernes</th>
+                                    <th>Sabado</th>
+                                    <th>Domingo</th>
+                                    <th>AREA</th>
+                                    <th>ito planta</th>
+                                    <th>Jefatura</th>
+                                </tr>
+                            </thead>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div id="chart-container">
-        <canvas id="myChart"></canvas>
-    </div>
-    <table id="data-table">
-        <thead></thead>
-        <tbody></tbody>
-    </table>
 
+    <script src="https://code.jquery.com/jquery-3.5.1.js"></script>
+    <script src="https://cdn.datatables.net/1.10.22/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.10.22/js/dataTables.bootstrap4.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            fetch('/Users/claudiomontes/Desktop/BD_ELECTROCONTRL.csv')
-                .then(response => response.text())
-                .then(data => {
-                    let rows = data.split('\r\n').slice(11);
-                    let header = rows[0].split(';').map(h => h.trim());
-                    let body = rows.slice(1).map(row => row.split(';').map(c => c.trim()));
+        $(document).ready(function() {
+            function initializeDashboard(data) {
+                // Initialize filters
+                const plantas = [...new Set(data.map(item => item['Planta Base']))];
+                const cargos = [...new Set(data.map(item => item['Cargo']))];
+                const especialidades = [...new Set(data.map(item => item['Especialidad']))];
 
-                    // Store original data
-                    const originalData = body;
-
-                    populateFilters(body, header);
-                    renderTable(header, body);
-                    renderChart(body, header);
-
-                    document.getElementById('planta-filter').addEventListener('change', () => filterData(header, originalData));
-                    document.getElementById('especialidad-filter').addEventListener('change', () => filterData(header, originalData));
-                    document.getElementById('cargo-filter').addEventListener('change', () => filterData(header, originalData));
+                plantas.forEach(planta => {
+                    $('#planta-filter').append(`<option value="${planta}">${planta}</option>`);
                 });
-        });
+                cargos.forEach(cargo => {
+                    $('#cargo-filter').append(`<option value="${cargo}">${cargo}</option>`);
+                });
+                especialidades.forEach(especialidad => {
+                    $('#especialidad-filter').append(`<option value="${especialidad}">${especialidad}</option>`);
+                });
 
-        function populateFilters(data, header) {
-            const plantaFilter = document.getElementById('planta-filter');
-            const especialidadFilter = document.getElementById('especialidad-filter');
-            const cargoFilter = document.getElementById('cargo-filter');
+                // Initialize DataTable
+                var table = $('#data-table').DataTable({
+                    data: data,
+                    columns: [
+                        { data: 'Nombre' },
+                        { data: 'Rut' },
+                        { data: 'Planta Base' },
+                        { data: 'Cargo' },
+                        { data: 'Especialidad' },
+                        { data: 'Dirección' },
+                        { data: 'Comuna' },
+                        { data: 'Hotel' },
+                        { data: 'Teléfono' },
+                        { data: 'Semana' },
+                        { data: 'Ocupación' },
+                        { data: 'Evento' },
+                        { data: 'Cantidad' },
+                        { data: 'Hospedaje' },
+                        { data: 'Movilización' },
+                        { data: 'Fecha Inicio' },
+                        { data: 'Fecha Salida' },
+                        { data: 'Lunes' },
+                        { data: 'Martes' },
+                        { data: 'Miercoles' },
+                        { data: 'Jueves' },
+                        { data: 'Viernes' },
+                        { data: 'Sabado' },
+                        { data: 'Domingo' },
+                        { data: 'AREA' },
+                        { data: 'ito planta' },
+                        { data: 'Jefatura' }
+                    ],
+                    scrollX: true,
+                    scrollCollapse: true,
+                    paging: true,
+                    pageLength: 15,
+                    lengthMenu: [15, 25, 50, 100]
+                });
 
-            const plantaIndex = header.indexOf('Planta Base');
-            const especialidadIndex = header.indexOf('Especialidad');
-            const cargoIndex = header.indexOf('Cargo');
+                // Filters functionality
+                $('#planta-filter, #cargo-filter, #especialidad-filter').on('change', function() {
+                    var planta = $('#planta-filter').val();
+                    var cargo = $('#cargo-filter').val();
+                    var especialidad = $('#especialidad-filter').val();
 
-            if (plantaIndex === -1 || especialidadIndex === -1 || cargoIndex === -1) {
-                console.error("Some filter columns not found in header");
-                return;
+                    table.column(2).search(planta).column(3).search(cargo).column(4).search(especialidad).draw();
+                });
+
+                // Chart
+                const especialidadCounts = data.reduce((acc, item) => {
+                    acc[item.Especialidad] = (acc[item.Especialidad] || 0) + 1;
+                    return acc;
+                }, {});
+
+                new Chart(document.getElementById('especialidad-chart'), {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(especialidadCounts),
+                        datasets: [{
+                            data: Object.values(especialidadCounts),
+                            backgroundColor: [
+                                'rgba(255, 99, 132, 0.7)',
+                                'rgba(54, 162, 235, 0.7)',
+                                'rgba(255, 206, 86, 0.7)',
+                                'rgba(75, 192, 192, 0.7)',
+                                'rgba(153, 102, 255, 0.7)',
+                                'rgba(255, 159, 64, 0.7)'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
             }
 
-            const plantas = [...new Set(data.map(row => row.length > plantaIndex ? row[plantaIndex] : null).filter(Boolean))];
-            const especialidades = [...new Set(data.map(row => row.length > especialidadIndex ? row[especialidadIndex] : null).filter(Boolean))];
-            const cargos = [...new Set(data.map(row => row.length > cargoIndex ? row[cargoIndex] : null).filter(Boolean))];
-
-            plantas.forEach(planta => {
-                plantaFilter.innerHTML += `<option value="${planta}">${planta}</option>`;
-            });
-            especialidades.forEach(especialidad => {
-                especialidadFilter.innerHTML += `<option value="${especialidad}">${especialidad}</option>`;
-            });
-            cargos.forEach(cargo => {
-                cargoFilter.innerHTML += `<option value="${cargo}">${cargo}</option>`;
-            });
-        }
-
-        function renderTable(header, data) {
-            const tableHead = document.querySelector('#data-table thead');
-            const tableBody = document.querySelector('#data-table tbody');
-
-            tableHead.innerHTML = `<tr>${header.map(h => `<th>${h}</th>`).join('')}</tr>`;
-            tableBody.innerHTML = data.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('');
-        }
-
-        function filterData(header, data) {
-            const plantaFilterValue = document.getElementById('planta-filter').value;
-            const especialidadFilterValue = document.getElementById('especialidad-filter').value;
-            const cargoFilterValue = document.getElementById('cargo-filter').value;
-
-            const plantaIndex = header.indexOf('Planta Base');
-            const especialidadIndex = header.indexOf('Especialidad');
-            const cargoIndex = header.indexOf('Cargo');
-
-            const filteredData = data.filter(row => {
-                const matchesPlanta = plantaFilterValue === '' || (row.length > plantaIndex && row[plantaIndex] === plantaFilterValue);
-                const matchesEspecialidad = especialidadFilterValue === '' || (row.length > especialidadIndex && row[especialidadIndex] === especialidadFilterValue);
-                const matchesCargo = cargoFilterValue === '' || (row.length > cargoIndex && row[cargoIndex] === cargoFilterValue);
-                return matchesPlanta && matchesEspecialidad && matchesCargo;
-            });
-
-            renderTable(header, filteredData);
-        }
-
-        function renderChart(data, header) {
-            const plantaIndex = header.indexOf('Planta Base');
-            if (plantaIndex === -1) return;
-
-            const countByPlanta = data.reduce((acc, row) => {
-                if (row.length > plantaIndex) {
-                    const planta = row[plantaIndex];
-                    if (planta) {
-                        acc[planta] = (acc[planta] || 0) + 1;
-                    }
-                }
-                return acc;
-            }, {});
-
-            const ctx = document.getElementById('myChart').getContext('2d');
-            new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: Object.keys(countByPlanta),
-                    datasets: [{
-                        label: 'Nº de Empleados por Planta',
-                        data: Object.values(countByPlanta),
-                        backgroundColor: 'rgba(52, 152, 219, 0.5)',
-                        borderColor: 'rgba(52, 152, 219, 1)',
-                        borderWidth: 1
-                    }]
+            Papa.parse("/Users/claudiomontes/Desktop/BD_ELECTROCONTRL.csv", {
+                download: true,
+                header: true,
+                delimiter: ";",
+                skipEmptyLines: true,
+                transformHeader: function(h) {
+                    return h.trim();
                 },
-                options: {
-                    scales: {
-                        y: {
-                            beginAtZero: true
-                        }
-                    },
-                    responsive: true,
-                    maintainAspectRatio: false
+                complete: function(results) {
+                    // The header is on line 12, so we need to find it
+                    let data = results.data;
+                    const headerRowIndex = 11;
+                    const headers = Object.keys(data[headerRowIndex]);
+                    const realData = data.slice(headerRowIndex + 1).map(row => {
+                        let newRow = {};
+                        headers.forEach(header => {
+                            newRow[header] = row[header];
+                        });
+                        return newRow;
+                    });
+                    initializeDashboard(realData);
                 }
             });
-        }
-    </script>
-</body>
-</html>
-        }
+        });
     </script>
 </body>
 </html>
